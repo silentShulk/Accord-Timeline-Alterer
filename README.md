@@ -1,39 +1,59 @@
 # Accord's Timeline Alterer (ATA)
 
-ATA is a mod manager for NieR:Automata for both Linux and Windows.
-The backend is written in Rust and can be used as both CLI and API.
+ATA is a mod manager for NieR:Automata on Linux and Windows. The backend is
+written in Rust and can be used both as a CLI and as a library.
 
 ## Features
 
-* Install mods
-* Uninstall mods
-* Enabling/Disabling mods
-* List mods you have installed
-* Managing some settings/preferences
+* Install and uninstall mods (`.zip`, `.7z`, `.rar`)
+* Enable/disable (toggle) mods without uninstalling them
+* List installed mods
+* Manage settings and preferences
+* Launch the game via Steam
 
-All outputs are returned via JSON.
+## Building
 
-## Installation/Usage
+Requires a recent Rust toolchain and a C compiler (needed by `unrar`).
 
-1. Copy the repo `git clone https://github.com/AccordDev/Accord-Timeline-Alterer.git`
-2. cd into the repo `cd Accord-Timeline-Alterer`
+    git clone https://github.com/silentShulk/Accord-Timeline-Alterer.git
+    cd Accord-Timeline-Alterer
+    cargo build --release
 
-Decide which features you need:
+The binary is `target/release/ATA`.
 
-* cli(default): run a command from terminal with flags and get back output on stdout
-* specta: has specta type and functions marked
-* discord: has discord rich presence implementation for each feature
+### Cargo features
 
-### Usage
+| Feature   | Default | Description                                        |
+|-----------|---------|----------------------------------------------------|
+| `cli`     | yes     | Builds the `ATA` command line binary               |
+| `specta`  | no      | Derives `specta::Type` on public types             |
+| `discord` | no      | Discord Rich Presence (planned)                    |
 
-#### CLI
+To use only the library: `cargo build --no-default-features`.
 
-* --install /path/to/mod/archive NAME  => Installs mod in archive with name NAME
-* --uninstall NAME  => Uninstalls the mod with the name NAME
-* --list  => Lists all installed mods
-* --enable NAME  => Enables the mod with the name NAME
-* --disable NAME  => Disables the mod with the name NAME
-* --settings NAME VALUE  => Sets the setting NAME to VALUE
+## First run
 
-If you don't remember flags just run `ata --help`.
-If you want more details about usage run `cargo doc --no-deps --open`
+ATA reads `data.json` and `settings.json` from your OS data/config dirs.
+Run `ATA --paths` to see where, or use `dev_installer.sh` / `dev_installer.ps1`
+to create defaults.
+
+## CLI usage
+
+| Flag                        | Short | Description                    |
+|-----------------------------|-------|--------------------------------|
+| `--install <PATH> <NAME>`   | `-i`  | Install a mod from an archive  |
+| `--overwrite`               | `-o`  | Overwrite conflicting files    |
+| `--uninstall <NAME>`        | `-u`  | Uninstall a mod                |
+| `--toggle <NAME>`           | `-t`  | Enable/disable a mod           |
+| `--list-mods`               | `-m`  | List installed mods            |
+| `--settings <NAME> <VALUE>` | `-s`  | Update a setting               |
+| `--list-settings`           | `-l`  | Show all settings              |
+| `--automata`                | `-a`  | Launch NieR:Automata via Steam |
+| `--paths`                   | `-p`  | Show ATA's file paths          |
+
+Results are printed to stdout as JSON; errors go to stderr.
+Run `ATA --help` for details, or `cargo doc --no-deps --open` for the API docs.
+
+## License
+
+MIT
