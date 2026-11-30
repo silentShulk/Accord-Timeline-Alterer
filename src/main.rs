@@ -98,6 +98,6 @@ fn main() {
             println!("Game starting...");
         },
         Some(Command::Paths) => print!("{}", json(&*PATHS)),
-        None => { eprintln!("No commands given!") }
+        None => { eprintln!("{}", json(&String::from("No commands given"))) }
     }
 }
