@@ -1,27 +1,34 @@
 # Accord's Timeline Alterer (ATA)
 
 ATA is a mod manager for NieR:Automata for both Linux and Windows.
+The backend is written in Rust and can be used as both CLI and API.
 
 ## Features
 
 * Install mods
 * Uninstall mods
-* List mods you have installed
 * Enabling/Disabling mods
+* List mods you have installed
 * Managing some settings/preferences
+
+All outputs are returned via JSON.
 
 ## Installation/Usage
 
-### Installation
-
 1. Copy the repo `git clone https://github.com/AccordDev/Accord-Timeline-Alterer.git`
 2. cd into the repo `cd Accord-Timeline-Alterer`
-3. Build the project `cargo build --release`
-4. Run the executable `./target/release/ata`
+
+Decide which features you need:
+
+* cli(default): run a command from terminal with flags and get back output on stdout
+* specta: has specta type and functions marked
+* discord: has discord rich presence implementation for each feature
 
 ### Usage
 
-* --install /path/to/mod/archive NAME  => Installs the mod from the archive with the name NAME
+#### CLI
+
+* --install /path/to/mod/archive NAME  => Installs mod in archive with name NAME
 * --uninstall NAME  => Uninstalls the mod with the name NAME
 * --list  => Lists all installed mods
 * --enable NAME  => Enables the mod with the name NAME
