@@ -68,6 +68,7 @@ pub fn install_mod(
     }
 
     let mut mod_folder_path = decompress_folder(&mod_archive_path)?;
+    let mod_size = get_folder_size(&mod_folder_path)?;
 
     let mod_data = get_mod_data(&mut mod_folder_path)?
         .ok_or(InstallationError::ModlessFolder(mod_folder_path.clone()))?;
@@ -87,6 +88,7 @@ pub fn install_mod(
             let installed_mod = Mod::new(
                 answered_name,
                 installed_files,
+                mod_size,
                 true,
                 ModType::try_from(mod_data.into_values().collect::<HashSet<_>>())?,
                 Local::now().trunc_subsecs(0),
@@ -94,12 +96,7 @@ pub fn install_mod(
 
             mods.save_new_mod(&installed_mod)?;
 
-            if !settings.keep_extracted_folders {
-                // Best-effort cleanup: the mod is already installed and registered, so a
-                // leftover temp folder is not worth failing the whole installation over.
-                // (A library shouldn't print, a GUI has no stderr to show it on.)
-                let _ = std::fs::remove_dir_all(&mod_folder_path);
-            }
+            if !settings.keep_extracted_folders { let _ = std::fs::remove_dir_all(&mod_folder_path); }
 
             Ok(installed_mod)
         }
@@ -272,6 +269,19 @@ fn decompress_rar(
     }
 
     Ok(rar_extraction_folder.to_path_buf())
+}
+
+fn get_folder_size(mod_folder: &Path) -> Result<u64, InstallationError> {
+    let mut total_bytes = 0;
+
+    for entry in WalkDir::new(mod_folder) {
+        let entry = entry?;
+        if entry.file_type().is_file() {
+            total_bytes += entry.metadata()?.len();
+        }
+    }
+
+    Ok(total_bytes)
 }
 
 /// Inspects extracted files to infer their mod type and filter relevant asset files

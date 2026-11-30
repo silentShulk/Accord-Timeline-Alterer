@@ -21,7 +21,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::{self};
 
 use thiserror::Error;
-use serde::{Deserialize, Serialize};
+use serde::{ser::SerializeStruct, Deserialize, Serialize, Serializer};
 use chrono::{DateTime, Local};
 use strum::{EnumIter, IntoEnumIterator};
 
@@ -188,13 +188,15 @@ pub enum DataInteractionError {
 }
 
 /// Everything ATA needs to track about an installed mod
-#[derive(Serialize, Deserialize, Clone, PartialEq, Eq, Debug, PartialOrd, Ord, Hash)]
+#[derive(Deserialize, Clone, PartialEq, Eq, Debug, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Mod {
     /// Name of the mod given by the user
     pub name: String,
     /// Individual files belonging to the mod (full paths, not the containing folder)
     pub files: Vec<PathBuf>,
+    /// Total size of the mod, accounting for all files
+    pub size: u64,
     /// Whether the mod is currently active in the game folder
     pub enabled: bool,
     /// Categorises what kind of assets the mod replaces
@@ -220,14 +222,16 @@ impl Mod {
     pub fn new(
         name: &str,
         files: Vec<PathBuf>,
+        size: u64,
         enabled: bool,
         mod_type: ModType,
         install_date: DateTime<Local>,
     ) -> Self {
         Self {
-            uid: Self::get_uid(&name, &mod_type, &install_date),
+            uid: Self::make_uid(name, &mod_type, &install_date),
             name: name.to_string(),
             files,
+            size,
             enabled,
             mod_type,
             install_date,
@@ -247,12 +251,41 @@ impl Mod {
     ///
     /// # Returns
     /// * A [`String`] containing the generated UID
-    fn get_uid(mod_name: &str, mod_type: &ModType, install_date: &DateTime<Local>) -> String {
-        let name: String = mod_name.chars().take(4).collect();
-        let m_type = mod_type.get_id();
-        let date = install_date.format("%d/%m/%Y|%H:%M").to_string();
+    fn make_uid(
+        name: &str,
+        mod_type: &ModType,
+        install_date: &DateTime<Local>,
+    ) -> String {
+        let name_prefix: String = name.chars().take(4).collect();
+        let type_id = mod_type.get_id();
+        let date = install_date.format("%d/%m/%Y|%H:%M");
 
-        format!("{}{}{}", name, m_type, date)
+        format!("{name_prefix}{type_id}{date}")
+    }
+
+    // fn get_uid(&self) -> String {
+    //     Self::make_uid(&self.name, &self.mod_type, &self.install_date)
+    // }
+
+    fn get_size_mb(&self) -> f64 {
+        self.size as f64 / 1_000_000.0
+    }
+}
+
+impl Serialize for Mod {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let mut state = serializer.serialize_struct("Mod", 7)?;
+        state.serialize_field("name", &self.name)?;
+        state.serialize_field("files", &self.files)?;
+        state.serialize_field("size", &self.get_size_mb())?;
+        state.serialize_field("enabled", &self.enabled)?;
+        state.serialize_field("mod_type", &self.mod_type)?;
+        state.serialize_field("install_date", &self.install_date)?;
+        state.serialize_field("uid", &self.uid)?;
+        state.end()
     }
 }
 
