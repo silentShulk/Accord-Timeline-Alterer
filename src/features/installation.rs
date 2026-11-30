@@ -271,7 +271,7 @@ fn decompress_rar(
     Ok(rar_extraction_folder.to_path_buf())
 }
 
-fn get_folder_size(mod_folder: &Path) -> Result<u64, InstallationError> {
+fn get_folder_size(mod_folder: &Path) -> Result<u32, InstallationError> {
     let mut total_bytes = 0;
 
     for entry in WalkDir::new(mod_folder) {
@@ -281,7 +281,7 @@ fn get_folder_size(mod_folder: &Path) -> Result<u64, InstallationError> {
         }
     }
 
-    Ok(total_bytes)
+    Ok(total_bytes as u32)
 }
 
 /// Inspects extracted files to infer their mod type and filter relevant asset files

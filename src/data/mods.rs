@@ -196,7 +196,7 @@ pub struct Mod {
     /// Individual files belonging to the mod (full paths, not the containing folder)
     pub files: Vec<PathBuf>,
     /// Total size of the mod, accounting for all files
-    pub size: u64,
+    pub size: u32,
     /// Whether the mod is currently active in the game folder
     pub enabled: bool,
     /// Categorises what kind of assets the mod replaces
@@ -222,7 +222,7 @@ impl Mod {
     pub fn new(
         name: &str,
         files: Vec<PathBuf>,
-        size: u64,
+        size: u32,
         enabled: bool,
         mod_type: ModType,
         install_date: DateTime<Local>,
