@@ -1,20 +1,26 @@
 #!/bin/bash
 # ATA dev installer — Linux
+# Usage: ./dev_installer.sh [GAME_PATH]
+#   GAME_PATH  Optional. NieR:Automata installation folder.
+#              Defaults to the normal Steam installation path.
+
+game_path="${1:-$HOME/.local/share/Steam/steamapps/common/NieRAutomata}"
+
 # Iterations over arrays of paths are done to chekc if thigs exist
 # Without it the stderr would polluted with warnings
 
 # Remove folders for mod files (will be recreated by ATA if necessary)
 # This doesn't affect a working installation of the game
-rm -rf "$HOME/.local/share/Steam/steamapps/common/NieRAutomata/data/pl"
-rm -rf "$HOME/.local/share/Steam/steamapps/common/NieRAutomata/data/wp"
-rm -rf "$HOME/.local/share/Steam/steamapps/common/NieRAutomata/data/bg"
-rm -rf "$HOME/.local/share/Steam/steamapps/common/NieRAutomata/data/wax"
+rm -rf "$game_path/data/pl"
+rm -rf "$game_path/data/wp"
+rm -rf "$game_path/data/bg"
+rm -rf "$game_path/data/wax"
 
 
 
 # Create folders strictly necessary for development testing
 # With these, development testing is possible even if the game isn't installed
-for mod_path in "$HOME/.local/share/Steam/steamapps/common/NieRAutomata/data" "$HOME/.local/share/Steam/steamapps/common/NieRAutomata/wax/mods"; do
+for mod_path in "$game_path/data" "$game_path/wax/mods"; do
     if [ ! -d "$mod_path" ]; then
         mkdir -p "$mod_path"
     fi
@@ -50,7 +56,8 @@ cat << 'JSON' > "$data/data.json"
 JSON
 
 # settings.json
-cat << 'JSON' > "$settings/settings.json"
+# The heredoc is NOT quoted here so that $game_path gets expanded
+cat << JSON > "$settings/settings.json"
 {
   "style": "ShellUI",
   "palette": "Automata",
@@ -58,11 +65,11 @@ cat << 'JSON' > "$settings/settings.json"
   "filesConflictResolution": "Warn",
   "keepExtractedFolders": true,
   "extractedFoldersLocation": "$HOME/Downloads",
-  "gamePath": "$HOME/.local/share/Steam/steamapps/common/NieRAutomata",
+  "gamePath": "$game_path",
   "discordRichPresence": "Altering NieRAutomata's timelines"
 }
 JSON
 
 
 
-echo "ATA dev environment ready."
+echo "ATA dev environment ready (game path: $game_path)."

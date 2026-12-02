@@ -1,14 +1,21 @@
 # ATA dev installer — Windows
+# Usage: .\dev_installer.ps1 [-GamePath "D:\Games\Steam\steamapps\common\NieRAutomata"]
+#   GamePath  Optional. NieR:Automata installation folder.
+#             Defaults to the normal Steam installation path.
+param(
+    [string]$GamePath = "C:/Program Files (x86)/Steam/steamapps/common/NieRAutomata"
+)
+
 # Iterations over arrays of paths are done to chekc if thigs exist
 # Without it the stderr would polluted with warnings 
 
 # Remove folders for mod files (will be recreated by ATA if necessary)
 # This doesn't affect a working installation of the game
 $modPaths = @(
-    "C:/Program Files (x86)/Steam/steamapps/common/NieRAutomata/data/pl",
-    "C:/Program Files (x86)/Steam/steamapps/common/NieRAutomata/data/wp",
-    "C:/Program Files (x86)/Steam/steamapps/common/NieRAutomata/data/bg",
-    "C:/Program Files (x86)/Steam/steamapps/common/NieRAutomata/data/wax"
+    "$GamePath/data/pl",
+    "$GamePath/data/wp",
+    "$GamePath/data/bg",
+    "$GamePath/data/wax"
 )
 
 foreach ($path in $modPaths) {
@@ -20,7 +27,7 @@ foreach ($path in $modPaths) {
 
 
 # Create folders strictly necessary for development testing
-$required_mod_paths = "C:/Program Files (x86)/Steam/steamapps/common/NieRAutomata/data", "C:/Program Files (x86)/Steam/steamapps/common/NieRAutomata/wax/mods"
+$required_mod_paths = "$GamePath/data", "$GamePath/wax/mods"
 foreach ($rmp in $required_mod_paths) {
     if (-not(Test-Path -Path $rmp)) {
         mkdir $rmp -Force | Out-Null
@@ -55,8 +62,10 @@ foreach ($dir in $ata_dirs) {
 '@, [System.Text.UTF8Encoding]::new($false))
  
 # settings.json
-# Pre-escape the $HOME path so it retains double backslashes in the JSON
+# Pre-escape the paths so they retain double backslashes in the JSON
 $escapedHome = $HOME -replace '\\', '\\\\'
+# Normalise to backslashes first so forward-slash input (like the default) gives the same result
+$escapedGamePath = ($GamePath -replace '/', '\') -replace '\\', '\\\\'
  
 [System.IO.File]::WriteAllText("$settings\settings.json", @"
 {
@@ -66,10 +75,10 @@ $escapedHome = $HOME -replace '\\', '\\\\'
   "filesConflictResolution": "Warn",
   "keepExtractedFolders": true,
   "extractedFoldersLocation": "${escapedHome}\\\\Downloads",
-  "gamePath": "C:\\\\Program Files (x86)\\\\Steam\\\\steamapps\\\\common\\\\NieRAutomata",
+  "gamePath": "${escapedGamePath}",
   "discordRichPresence": "Altering NieRAutomata's timelines"
 }
 "@, [System.Text.UTF8Encoding]::new($false))
 
 
-Write-Host "ATA dev environment ready." -ForegroundColor Green
+Write-Host "ATA dev environment ready (game path: $GamePath)." -ForegroundColor Green
