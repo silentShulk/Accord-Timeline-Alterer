@@ -7,7 +7,9 @@
 use std::path::PathBuf;
 use std::sync::LazyLock;
 
-use dirs::{config_dir, data_local_dir, home_dir};
+use dirs::{config_dir, data_local_dir};
+#[cfg(target_os = "linux")]
+use dirs::home_dir;
 use serde::Serialize;
 
 
