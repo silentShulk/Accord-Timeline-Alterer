@@ -5,23 +5,23 @@
 //! "data.json" file
 //!
 //! This includes:
-//! * **loading**: Reading the data file into a [`Data`] struct
+//! * **loading**: Reading the data file into a [`Mods`] struct
 //! * **saving**: Writing the current in-memory state back to the data file
 //! * **querying**: Looking up mods by name or checking for name conflicts
 //! * **mutating**: Adding, removing, and toggling the enabled state of mods
 //!
-//! Main type: [`Data`]
+//! Main type: [`Mods`]
 
 use crate::data::paths::PATHS;
 use crate::utils::files::{expand_path, FilesInteractionError};
 use crate::utils::json::{JsonParsingError, load_json, save_json};
 
-use std::path::{PathBuf};
+use std::path::PathBuf;
 use std::collections::{HashMap, HashSet};
 use std::fmt::{self};
 
 use thiserror::Error;
-use serde::{ser::SerializeStruct, Deserialize, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Local};
 use strum::{EnumIter, IntoEnumIterator};
 
@@ -36,12 +36,12 @@ pub struct Mods {
 }
 
 impl Mods {
-    /// Creates a [`Data`] instance from the data file
+    /// Creates a [`Mods`] instance from the data file
     ///
     /// Also expands any shell variables or `~` present in stored file paths.
     ///
     /// # Returns
-    /// * [`Ok`] -> A [`Data`] instance populated from the data file
+    /// * [`Ok`] -> A [`Mods`] instance populated from the data file
     /// * [`Err`] -> The type of error that occurred
     ///
     /// # Errors
@@ -78,8 +78,8 @@ impl Mods {
     /// * `conflicts_list` - A map where the key is the conflicting file path and the value is the name of the existing mod owning it
     ///
     /// # Panics
-    /// Panics if `conflicts_list` references a mod name not present in [`Data::mods`].
-    /// Callers must build `conflicts_list` from this same [`Data`] instance (see [`crate::features::installation::check_for_conflicts`])
+    /// Panics if `conflicts_list` references a mod name not present in [`Mods::mods`].
+    /// Callers must build `conflicts_list` from this same [`Mods`] instance (see [`crate::features::installation::check_for_conflicts`])
     /// so the invariant always holds in practice.
     pub fn remove_conflicts(&mut self, conflicts_list: &HashMap<PathBuf, String>) {
         for conflict in conflicts_list {
@@ -110,7 +110,7 @@ impl Mods {
     /// Removes the mod at `index_to_remove` from the in-memory list and writes the data file
     ///
     /// # Arguments
-    /// * `index_to_remove` - Index into [`Data::mods`] of the mod to remove
+    /// * `index_to_remove` - Index into [`Mods::mods`] of the mod to remove
     ///
     /// # Returns
     /// * [`Ok`] -> `()` on success
@@ -126,7 +126,7 @@ impl Mods {
     /// Toggles the enabled flag of the mod at `index`, replaces its file list, then writes the data file
     ///
     /// # Arguments
-    /// * `index` - Index into [`Data::mods`] of the mod to update
+    /// * `index` - Index into [`Mods::mods`] of the mod to update
     /// * `new_files` - Updated list of file paths to store (reflecting the new enabled/disabled location)
     ///
     /// # Returns
@@ -140,7 +140,7 @@ impl Mods {
         index: usize,
         new_files: Vec<PathBuf>,
     ) -> Result<(), DataInteractionError> {
-        self.mods[index].files = new_files.into_iter().collect();
+        self.mods[index].files = new_files;
         self.mods[index].enabled = !self.mods[index].enabled;
         Ok(save_json(&PATHS.data_file, &self)?)
     }
@@ -151,7 +151,7 @@ impl Mods {
     /// * `name` - The name to search for
     ///
     /// # Returns
-    /// * [`Ok`]`((usize, Mod))` — index in [`Data::mods`] and a clone of the matching mod
+    /// * [`Ok`]`((usize, Mod))` — index in [`Mods::mods`] and a clone of the matching mod
     /// * [`Err`] -> [`DataInteractionError::ModNotFound`] if no mod with that name exists
     pub fn get_mod_by_name(&self, name: &str) -> Result<(usize, Mod), DataInteractionError> {
         self.mods
@@ -188,20 +188,23 @@ pub enum DataInteractionError {
 }
 
 /// Everything ATA needs to track about an installed mod
-#[derive(Deserialize, Clone, PartialEq, Eq, Debug, PartialOrd, Ord, Hash)]
+#[derive(Serialize, Deserialize, Clone, PartialEq, Eq, Debug, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Mod {
     /// Name of the mod given by the user
     pub name: String,
     /// Individual files belonging to the mod (full paths, not the containing folder)
     pub files: Vec<PathBuf>,
-    /// Total size of the mod, accounting for all files
-    pub size: u32,
+    /// Total size of the mod in bytes, accounting for all files
+    ///
+    /// Always stored and serialized as raw bytes; any conversion (KB/MB/...) is up to the caller
+    #[cfg_attr(feature = "specta", specta(type = f64))]
+    pub size: u64,
     /// Whether the mod is currently active in the game folder
     pub enabled: bool,
     /// Categorises what kind of assets the mod replaces
     pub mod_type: ModType,
-    /// UTC timestamp of when the mod was installed
+    /// Local timestamp of when the mod was installed
     pub install_date: DateTime<Local>,
     /// Unique identifier derived from the mod's name, type, and install date
     pub uid: String,
@@ -213,16 +216,17 @@ impl Mod {
     /// # Arguments
     /// * `name` - Name of the mod given by the user
     /// * `files` - Individual files belonging to the mod (full paths, not the containing folder)
+    /// * `size` - Total size of the mod's files, in bytes
     /// * `enabled` - Whether the mod is currently active in the game folder
     /// * `mod_type` - Categorises what kind of assets the mod replaces
-    /// * `install_date` - UTC timestamp of when the mod was installed
+    /// * `install_date` - Local timestamp of when the mod was installed
     ///
     /// # Returns
     /// * A fully populated [`Mod`] instance with a generated [`Mod::uid`]
     pub fn new(
         name: &str,
         files: Vec<PathBuf>,
-        size: u32,
+        size: u64,
         enabled: bool,
         mod_type: ModType,
         install_date: DateTime<Local>,
@@ -245,9 +249,9 @@ impl Mod {
     /// as `dd/mm/yyyy|HH:MM`.
     ///
     /// # Arguments
-    /// * `mod_name` - Name of the mod given by the user
+    /// * `name` - Name of the mod given by the user
     /// * `mod_type` - Type of the mod
-    /// * `install_date` - UTC timestamp of when the mod was installed
+    /// * `install_date` - Local timestamp of when the mod was installed
     ///
     /// # Returns
     /// * A [`String`] containing the generated UID
@@ -261,31 +265,6 @@ impl Mod {
         let date = install_date.format("%d/%m/%Y|%H:%M");
 
         format!("{name_prefix}{type_id}{date}")
-    }
-
-    // fn get_uid(&self) -> String {
-    //     Self::make_uid(&self.name, &self.mod_type, &self.install_date)
-    // }
-
-    fn get_size_mb(&self) -> f64 {
-        self.size as f64 / 1_000_000.0
-    }
-}
-
-impl Serialize for Mod {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        let mut state = serializer.serialize_struct("Mod", 7)?;
-        state.serialize_field("name", &self.name)?;
-        state.serialize_field("files", &self.files)?;
-        state.serialize_field("size", &self.get_size_mb())?;
-        state.serialize_field("enabled", &self.enabled)?;
-        state.serialize_field("mod_type", &self.mod_type)?;
-        state.serialize_field("install_date", &self.install_date)?;
-        state.serialize_field("uid", &self.uid)?;
-        state.end()
     }
 }
 
@@ -328,7 +307,7 @@ impl ModType {
         ModType::Textures,
         ModType::ReshadePreset,
     ];
-    
+
     /// Returns a short ID for the [`ModType`], used as part of a mod's [`Mod::uid`]
     ///
     /// # Returns
@@ -378,7 +357,7 @@ impl ModType {
         }
     }
 
-    fn matches(&self, extension: &str, prefix: &str) -> bool {
+    fn matches(self, extension: &str, prefix: &str) -> bool {
         self.extensions().contains(&extension)
             && self.prefixes().map_or(true, |p| p.contains(&prefix))
     }
@@ -395,6 +374,7 @@ impl ModType {
     /// # Arguments
     /// * `mod_name` - Name of the mod
     /// * `prefix` - Two-character prefix extracted from the filename (e.g., `"pl"`, `"wp"`, `"bg"`)
+    /// * `extension` - Extension of the file (only used to place ReShade preset files)
     ///
     /// # Returns
     /// * `wax/mods/<mod_name>` for textures
@@ -402,7 +382,9 @@ impl ModType {
     /// * `data/wp/` or `data/misctex/` for weapon models
     /// * `data/bg/` or `data/misctex/` for world models
     /// * `data/movie/` for cutscene replacements
-    /// * empty path for reshade presets & DLL mods (game root)
+    /// * for reshade presets: game root for `ini`, `reshade-shaders/Shaders` for `fx`/`fxh`/`cfg`,
+    ///   `reshade-shaders/Textures` for `png`
+    /// * empty path for DLL mods (game root)
     pub fn get_corresponding_folder(&self, mod_name: &str, prefix: &str, extension: &str) -> PathBuf {
         match self {
             ModType::DLL => PathBuf::new(),
