@@ -198,8 +198,8 @@ pub struct Mod {
     /// Total size of the mod in bytes, accounting for all files
     ///
     /// Always stored and serialized as raw bytes; any conversion (KB/MB/...) is up to the caller
-    #[cfg_attr(feature = "specta", specta(type = f64))]
-    pub size: u64,
+    #[cfg_attr(feature = "specta", specta(type = u32))]
+    pub size: u32,
     /// Whether the mod is currently active in the game folder
     pub enabled: bool,
     /// Categorises what kind of assets the mod replaces
@@ -226,7 +226,7 @@ impl Mod {
     pub fn new(
         name: &str,
         files: Vec<PathBuf>,
-        size: u64,
+        size: u32,
         enabled: bool,
         mod_type: ModType,
         install_date: DateTime<Local>,

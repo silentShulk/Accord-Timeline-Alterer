@@ -271,13 +271,13 @@ fn decompress_rar(
     Ok(rar_extraction_folder.to_path_buf())
 }
 
-fn get_folder_size(mod_folder: &Path) -> Result<u64, InstallationError> {
-    let mut total_bytes: u64 = 0;
+fn get_folder_size(mod_folder: &Path) -> Result<u32, InstallationError> {
+    let mut total_bytes: u32 = 0;
 
     for entry in WalkDir::new(mod_folder) {
         let entry = entry?;
         if entry.file_type().is_file() {
-            total_bytes += entry.metadata()?.len();
+            total_bytes += entry.metadata()?.len() as u32;
         }
     }
 
