@@ -58,7 +58,7 @@ pub fn install_mod(
     settings: &Settings,
     mods: &mut Mods,
 ) -> Result<Vec<Mod>, InstallationError> {
-    let mut installed_mods = Vec::with_capacity(mod_archive_paths.len());
+    let mut install = Vec::with_capacity(mod_archive_paths.len());
 
     for i in 0..mod_archive_paths.len() {
         if !mod_archive_paths[i].exists() {
@@ -85,7 +85,7 @@ pub fn install_mod(
         match should_install(mods, &conflicting_files, conflicts_present, should_warn) {
             false => return Err(InstallationError::FileConflict(conflicting_files)),
             true => {
-                let installed_files = install(
+                let installed_files = install_files(
                     &mod_data,
                     answered_names[i],
                     &settings.game_path,
@@ -105,12 +105,12 @@ pub fn install_mod(
                     let _ = std::fs::remove_dir_all(&mod_folder_path);
                 }
 
-                installed_mods.push(installed_mod);
+                install.push(installed_mod);
             }
         }
     }
 
-    Ok(installed_mods)
+    Ok(install)
 }
 
 /* ------------- */
@@ -437,7 +437,7 @@ fn should_install(data: &mut Mods, conflicting_files: &HashMap<PathBuf, String>,
 /// # Errors
 /// * [`InstallationError::FileManaging`] if creating directories or copying files fails
 /// * [`InstallationError::FilesInteraction`] if a source filename cannot be extracted
-fn install(
+fn install_files(
     mod_files: &HashMap<PathBuf, ModType>,
     mod_name: &str,
     game_path: &Path,
