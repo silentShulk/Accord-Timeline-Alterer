@@ -52,55 +52,65 @@ use chrono::{Local, SubsecRound};
 /// * [`InstallationError::FileConflict`] if file conflicts are detected and overwriting is disabled
 /// * [`InstallationError::Data`] if mod data cannot be saved to the data file
 pub fn install_mod(
-    mod_archive_path: &Path,
-    answered_name: &str,
+    mod_archive_paths: &[&Path],
+    answered_names: &[&str],
     overwrite_flag: bool,
     settings: &Settings,
     mods: &mut Mods,
-) -> Result<Mod, InstallationError> {
-    if !mod_archive_path.exists() {
-        return Err(InstallationError::ModArchiveNotFound(
-            mod_archive_path.to_path_buf(),
-        ));
-    }
-    if mods.name_exists(&answered_name) {
-        return Err(InstallationError::NameAlreadyExists(answered_name.to_string()));
-    }
+) -> Result<Vec<Mod>, InstallationError> {
+    let mut installed_mods = Vec::with_capacity(mod_archive_paths.len());
 
-    let mut mod_folder_path = decompress_folder(&mod_archive_path)?;
-    let mod_size = get_folder_size(&mod_folder_path)?;
+    for i in 0..mod_archive_paths.len() {
+        if !mod_archive_paths[i].exists() {
+            return Err(InstallationError::ModArchiveNotFound(
+                mod_archive_paths[i].to_path_buf(),
+            ));
+        }
+        if mods.name_exists(answered_names[i]) {
+            return Err(InstallationError::NameAlreadyExists(
+                answered_names[i].to_string(),
+            ));
+        }
 
-    let mod_data = get_mod_data(&mut mod_folder_path)?
-        .ok_or(InstallationError::ModlessFolder(mod_folder_path.clone()))?;
+        let mut mod_folder_path = decompress_folder(mod_archive_paths[i])?;
+        let mod_size = get_folder_size(&mod_folder_path)?;
 
-    let conflicting_files = check_for_conflicts(mod_data.keys().map(PathBuf::as_path), mods)?;
-    let conflicts_present = !conflicting_files.is_empty();
-    let should_warn = get_warning_necessity(&settings.files_conflict_resolution, overwrite_flag);
+        let mod_data = get_mod_data(&mut mod_folder_path)?
+            .ok_or(InstallationError::ModlessFolder(mod_folder_path.clone()))?;
 
-    match should_install(mods, &conflicting_files, conflicts_present, should_warn) {
-        false => Err(InstallationError::FileConflict(conflicting_files)),
-        true => {
-            let installed_files = install(
-                &mod_data,
-                &answered_name,
-                &settings.game_path,
-            )?;
-            let installed_mod = Mod::new(
-                answered_name,
-                installed_files,
-                mod_size,
-                true,
-                ModType::try_from(mod_data.into_values().collect::<HashSet<_>>())?,
-                Local::now().trunc_subsecs(0),
-            );
+        let conflicting_files = check_for_conflicts(mod_data.keys().map(PathBuf::as_path), mods)?;
+        let conflicts_present = !conflicting_files.is_empty();
+        let should_warn = get_warning_necessity(&settings.files_conflict_resolution, overwrite_flag);
 
-            mods.save_new_mod(&installed_mod)?;
+        match should_install(mods, &conflicting_files, conflicts_present, should_warn) {
+            false => return Err(InstallationError::FileConflict(conflicting_files)),
+            true => {
+                let installed_files = install(
+                    &mod_data,
+                    answered_names[i],
+                    &settings.game_path,
+                )?;
+                let installed_mod = Mod::new(
+                    answered_names[i],
+                    installed_files,
+                    mod_size,
+                    true,
+                    ModType::try_from(mod_data.into_values().collect::<HashSet<_>>())?,
+                    Local::now().trunc_subsecs(0),
+                );
 
-            if !settings.keep_extracted_folders { let _ = std::fs::remove_dir_all(&mod_folder_path); }
+                mods.save_new_mod(&installed_mod)?;
 
-            Ok(installed_mod)
+                if !settings.keep_extracted_folders {
+                    let _ = std::fs::remove_dir_all(&mod_folder_path);
+                }
+
+                installed_mods.push(installed_mod);
+            }
         }
     }
+
+    Ok(installed_mods)
 }
 
 /* ------------- */

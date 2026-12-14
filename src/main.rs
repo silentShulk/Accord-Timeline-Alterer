@@ -52,7 +52,7 @@ fn main() {
     match commands {
         Some(Command::Install(mod_archive_path, answered_name, overwrite_flag)) => {
             let installed_mod = install_mod(
-                mod_archive_path, answered_name, overwrite_flag, &settings, &mut mods
+                &[mod_archive_path], &[answered_name], overwrite_flag, &settings, &mut mods
             ).unwrap_or_else(|err| {
                 eprintln!("Install Failed: {}", err);
                 std::process::exit(1);
