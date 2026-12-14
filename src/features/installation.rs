@@ -51,7 +51,7 @@ use chrono::{Local, SubsecRound};
 /// * [`InstallationError::ModlessFolder`] if no valid mod files are recognized
 /// * [`InstallationError::FileConflict`] if file conflicts are detected and overwriting is disabled
 /// * [`InstallationError::Data`] if mod data cannot be saved to the data file
-pub fn install_mod(
+pub fn install(
     mod_archive_paths: &[&Path],
     answered_names: &[&str],
     overwrite_flag: bool,

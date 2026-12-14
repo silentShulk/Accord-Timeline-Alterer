@@ -21,7 +21,7 @@ use cli::{Args, Command};
 use ata::data::{mods::Mods, paths::PATHS, settings::Settings};
 use ata::{
     features::{
-        installation::install_mod,
+        installation::install,
         misc::launch_automata,
         mod_managing::{toggle_mod, list_mods},
         uninstallation::uninstall_mod,
@@ -51,7 +51,7 @@ fn main() {
 
     match commands {
         Some(Command::Install(mod_archive_path, answered_name, overwrite_flag)) => {
-            let installed_mod = install_mod(
+            let installed_mod = install(
                 &[mod_archive_path], &[answered_name], overwrite_flag, &settings, &mut mods
             ).unwrap_or_else(|err| {
                 eprintln!("Install Failed: {}", err);
