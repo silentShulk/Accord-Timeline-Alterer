@@ -23,8 +23,8 @@ use ata::{
     features::{
         installation::install,
         misc::launch_automata,
-        mod_managing::{toggle_mod, list_mods},
-        uninstallation::uninstall_mod,
+        mod_managing::{toggle, list_mods},
+        uninstallation::uninstall,
     },
     utils::json::json
 };
@@ -60,8 +60,8 @@ fn main() {
             println!("{}", json(&[installed_mod]));
         },
         Some(Command::Uninstall(mod_name)) => {
-            let uninstalled_mod = uninstall_mod(
-                mod_name, &mut mods
+            let uninstalled_mod = uninstall(
+                &[mod_name], &mut mods
             ).unwrap_or_else(|err| {
                 eprintln!("Uninstall Failed: {}", err);
                 std::process::exit(1);
@@ -75,8 +75,8 @@ fn main() {
             println!("{}", json(&[listed_mods]));
         },
         Some(Command::Toggle(mod_name)) => {
-            let toggled_mod = toggle_mod(
-                mod_name, &mut mods
+            let toggled_mod = toggle(
+                &[mod_name], &mut mods
             ).unwrap_or_else(|err| {
                 eprintln!("Toggle Failed: {}", err);
                 std::process::exit(1);

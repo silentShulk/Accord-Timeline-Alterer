@@ -44,14 +44,20 @@ use thiserror::Error;
 /// * [`ModManagingError::FilesInteraction`] if a stored file path has no filename or no parent
 /// * [`ModManagingError::FolderCreation`] if the `.disabled/` directory could not be created (disabling only)
 /// * [`ModManagingError::Renaming`] if a file could not be moved
-pub fn toggle_mod(mod_name: &str, data: &mut Mods) -> Result<Mod, ModManagingError> {
-    let (index, mod_to_toggle) = data.get_mod_by_name(mod_name)?;
+pub fn toggle(mod_names: &[&str], data: &mut Mods) -> Result<Vec<Mod>, ModManagingError> {
+    let mut toggle = Vec::with_capacity(mod_names.len());
+    
+    for name in mod_names {
+        let (index, mod_to_toggle) = data.get_mod_by_name(name)?;
+    
+        let updated_files = toggle_files(mod_to_toggle.files, mod_to_toggle.enabled)?;
+    
+        data.switch_mod_state(index, updated_files)?;
+    
+        toggle.push(data.mods[index].clone())
+    }
 
-    let updated_files = toggle_files(mod_to_toggle.files, mod_to_toggle.enabled)?;
-
-    data.switch_mod_state(index, updated_files)?;
-
-    Ok(data.mods[index].clone())
+    Ok(toggle)
 }
 
 /// Returns a copy of the mods vector sorted according to the requested [`SortingOrder`]

@@ -29,16 +29,22 @@ use thiserror::Error;
 /// # Errors
 /// * [`UninstallationError::DataSaving`] if no mod with `mod_name` exists, or the data file could not be updated
 /// * [`UninstallationError::FileDeletion`] if one of the mod's files could not be removed from disk
-pub fn uninstall_mod(mod_name: &str, mods: &mut Mods) -> Result<Mod, UninstallationError> {
-    let mod_to_uninstall = mods.get_mod_by_name(&mod_name)?;
+pub fn uninstall(mod_names: &[&str], mods: &mut Mods) -> Result<Vec<Mod>, UninstallationError> {
+    let mut uninstall = Vec::with_capacity(mod_names.len());
 
-    remove_mod_files(&mod_to_uninstall.1.files)?;
+    for name in mod_names {
+        let mod_to_uninstall = mods.get_mod_by_name(name)?;
+    
+        remove_mod_files(&mod_to_uninstall.1.files)?;
+    
+        mods
+            .remove_mod(mod_to_uninstall.0)
+            .map_err(UninstallationError::DataSaving)?;
 
-    mods
-        .remove_mod(mod_to_uninstall.0)
-        .map_err(UninstallationError::DataSaving)?;
+        uninstall.push(mod_to_uninstall.1);
+    }
 
-    Ok(mod_to_uninstall.1)
+    Ok(uninstall)
 }
 
 /// Errors that could occur while uninstalling a mod
